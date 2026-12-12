@@ -1,0 +1,60 @@
+[
+  {
+    "id": "sample-a",
+    "text": "听区1栋",
+    "children": [
+      {
+        "id": "sample-sockets",
+        "text": "插座",
+        "children": [
+          {
+            "id": "sample-301-light",
+            "text": "301"
+          },
+          {
+            "id": "sample-121-light",
+            "text": "121无障碍"
+          },
+          {
+            "id": "sample-122-light",
+            "text": "122"
+          },
+          {
+            "id": "sample-public",
+            "text": "1层清扫插座"
+          }
+        ]
+      },
+      {
+        "id": "sample-ac",
+        "text": "空调",
+        "children": [
+          {
+            "id": "sample-301-ac",
+            "text": "301(空调)"
+          },
+          {
+            "id": "sample-121-ac1",
+            "text": "121(空调)-1"
+          },
+          {
+            "id": "sample-121-ac2",
+            "text": "121(空调)-2"
+          },
+          {
+            "id": "sample-122-ac1",
+            "text": "122(空调)-1"
+          },
+          {
+            "id": "sample-122-ac2",
+            "text": "122(空调)-2"
+          },
+          {
+            "id": "sample-122-ac3",
+            "text": "122中(空调)"
+          }
+        ]
+      }
+    ]
+  }
+]

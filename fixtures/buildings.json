@@ -1,0 +1,16 @@
+[
+  {
+    "id": "sample-root",
+    "text": "示例目录",
+    "children": [
+      {
+        "id": "sample-a",
+        "text": "听区1栋"
+      },
+      {
+        "id": "sample-b",
+        "text": "望区1栋"
+      }
+    ]
+  }
+]

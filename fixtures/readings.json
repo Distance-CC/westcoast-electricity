@@ -1,0 +1,22 @@
+[
+  {
+    "response": {
+      "ajaxResult": "newIntelligenceEquipment",
+      "equipmentList": {
+        "roomSurplusBuyElecNum": 18,
+        "roomSurplusGiveElecNum": 0.25,
+        "line1CurrentState_state": "正常通电"
+      }
+    }
+  },
+  {
+    "response": {
+      "ajaxResult": "newIntelligenceEquipment",
+      "equipmentList": {
+        "roomSurplusBuyElecNum": 6,
+        "roomSurplusGiveElecNum": 0.5,
+        "line1CurrentState_state": "正常通电"
+      }
+    }
+  }
+]

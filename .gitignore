@@ -1,0 +1,25 @@
+# Local build products and downloaded SDK
+**/build/
+**/dist/
+**/tools/
+**/signing/
+**/verification*/
+__pycache__/
+*.py[cod]
+*.exe
+*.apk
+*.jar
+*.log
+*.tmp
+
+# Credentials and local application state
+.env
+.env.*
+*.p12
+*.jks
+*.keystore
+*.pem
+**/password.txt
+**/state.json
+**/readings.xml
+**/alerts.xml

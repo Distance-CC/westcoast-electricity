@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0e5a67"/><stop offset="1" stop-color="#043540"/></linearGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="#ffe866"/><stop offset="1" stop-color="#ffae25"/></linearGradient>
+    <path id="flash" d="M146 30C151 30 151 33 148 40L130 91H179C186 91 187 94 182 101L110 210C105 218 102 216 105 206L120 143H79C72 143 72 140 77 132L137 36C140 31 142 30 146 30Z"/>
+  </defs>
+  <rect x="12" y="17" width="232" height="232" rx="54" fill="#021e26" opacity=".18"/>
+  <rect x="12" y="9" width="232" height="232" rx="54" fill="url(#bg)" stroke="#54bcb3" stroke-opacity=".4" stroke-width="2"/>
+  <path d="M199 55L201.5 62.5 209 65 201.5 67.5 199 75 196.5 67.5 189 65 196.5 62.5Z" fill="#f5f3d9" opacity=".82"/>
+  <path d="M53 167L55 173 61 175 55 177 53 183 51 177 45 175 51 173Z" fill="#64dfc8" opacity=".47"/>
+  <use href="#flash" transform="translate(1 7)" fill="#001d22" opacity=".37"/>
+  <use href="#flash" fill="url(#bolt)" stroke="#052c37" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M137 49L111 92" stroke="#ffffde" stroke-opacity=".7" stroke-width="5" stroke-linecap="round"/>
+  <g fill="#052c37"><ellipse cx="112.5" cy="114" rx="4.5" ry="6"/><ellipse cx="138.5" cy="114" rx="4.5" ry="6"/></g>
+  <g fill="#f5773b"><ellipse cx="106" cy="126.5" rx="6" ry="3.5"/><ellipse cx="149" cy="126.5" rx="6" ry="3.5"/></g>
+  <path d="M119 126C123 133 132 134 137 126" fill="none" stroke="#052c37" stroke-width="4" stroke-linecap="round"/>
+</svg>
