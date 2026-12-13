@@ -1,6 +1,6 @@
 # 西海岸宿舍电量查询
 
-**[下载 Windows 版 EXE（v1.1.1）](https://github.com/Distance-CC/westcoast-electricity/releases/download/windows-v1.1.1-android-v1.3.1/westcoast-electricity-windows-v1.1.1.exe)** · **[下载 Android 版 APK（v1.3.1）](https://github.com/Distance-CC/westcoast-electricity/releases/download/windows-v1.1.1-android-v1.3.1/westcoast-electricity-android-v1.3.1.apk)** · **[下载源码 ZIP](https://github.com/Distance-CC/westcoast-electricity/archive/refs/tags/windows-v1.1.1-android-v1.3.1.zip)**
+**[下载 Windows 版 EXE（v1.1.2）](https://github.com/Distance-CC/westcoast-electricity/releases/download/windows-v1.1.2-android-v1.3.2/westcoast-electricity-windows-v1.1.2.exe)** · **[下载 Android 版 APK（v1.3.2）](https://github.com/Distance-CC/westcoast-electricity/releases/download/windows-v1.1.2-android-v1.3.2/westcoast-electricity-android-v1.3.2.apk)** · **[下载源码 ZIP](https://github.com/Distance-CC/westcoast-electricity/archive/refs/tags/windows-v1.1.2-android-v1.3.2.zip)**
 
 > [!IMPORTANT]
 > **请勿频繁刷新电量，避免给学校查询服务器造成过大负担。** 建议将自动查询间隔设为 30 分钟或更长。若查询失败，请等几分钟再试，避免连续点击刷新。
