@@ -8,8 +8,8 @@ using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
-[assembly:System.Reflection.AssemblyTitle("西海岸电量查询")]
-[assembly:System.Reflection.AssemblyVersion("1.1.1.0")]
+[assembly:System.Reflection.AssemblyTitle("西海岸宿舍电量查询")]
+[assembly:System.Reflection.AssemblyVersion("1.1.2.0")]
 [assembly:System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 namespace Haiyuan {
     static class Program {
@@ -32,7 +32,7 @@ namespace Haiyuan {
                 }
                 bool background=Array.IndexOf(args,"--autostart")>=0;
                 bool created;using(var single=new Mutex(true,"Local\\HaiyuanElectricity504",out created)) {
-                    if(!created){if(!background)MessageBox.Show("西海岸电量查询已在运行，请双击右下角托盘图标打开。","西海岸电量查询");return 0;}
+                    if(!created){if(!background)MessageBox.Show("西海岸宿舍电量查询已在运行，请双击右下角托盘图标打开。","西海岸宿舍电量查询");return 0;}
                     using(var form=new MainForm(false)) {
                         if(background)using(var context=new BackgroundContext(form))Application.Run(context);
                         else Application.Run(form);
@@ -40,7 +40,7 @@ namespace Haiyuan {
                 }
                 return 0;
             } catch(Exception ex) {
-                if(args.Length>1){File.WriteAllText(args[1]+".error.txt",ex.ToString(),Encoding.UTF8);}else MessageBox.Show("程序无法启动："+ex.Message,"西海岸电量查询");
+                if(args.Length>1){File.WriteAllText(args[1]+".error.txt",ex.ToString(),Encoding.UTF8);}else MessageBox.Show("程序无法启动："+ex.Message,"西海岸宿舍电量查询");
                 return 1;
             }
         }

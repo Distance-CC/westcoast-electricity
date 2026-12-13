@@ -29,7 +29,7 @@ namespace Haiyuan {
                 return host.Run(args);
             } catch(Exception ex) {
                 if(args.Length>1)File.WriteAllText(args[1]+".error.txt",ex.ToString(),Encoding.UTF8);
-                else MessageBox.Show("程序无法启动："+ex.Message,"西海岸电量查询");
+                else MessageBox.Show("程序无法启动："+ex.Message,"西海岸宿舍电量查询");
                 return 1;
             } finally {
                 if(domain!=null)AppDomain.Unload(domain);

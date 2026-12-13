@@ -36,7 +36,7 @@ Set-Location desktop
 .\build.ps1
 ```
 
-生成文件为 `desktop/dist/西海岸电量查询.exe`。
+生成文件为 `desktop/dist/西海岸宿舍电量查询.exe`。
 
 **Android**（在 Windows 上构建，支持 Android 8.0 及以上）
 
@@ -55,7 +55,7 @@ python build.py
 `fixtures/` 提供合成目录和电量响应，可离线运行解析和提醒逻辑测试。在仓库根目录执行：
 
 ```powershell
-$exe = Resolve-Path .\desktop\dist\西海岸电量查询.exe
+$exe = Resolve-Path .\desktop\dist\西海岸宿舍电量查询.exe
 Start-Process $exe -ArgumentList '--dorm-test', 'desktop/dist/test-dorm', 'fixtures' -Wait
 Start-Process $exe -ArgumentList '--test', 'desktop/dist/test-reading.txt', 'fixtures/readings.json' -Wait
 ```

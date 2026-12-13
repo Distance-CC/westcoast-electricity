@@ -50,12 +50,12 @@ if not key.exists():
         '-dname', 'CN=Haiyuan Electricity Personal App', '-storetype', 'PKCS12')
 run(JDK/'java.exe', '-jar', BT/'lib/apksigner.jar', 'sign', '--ks', key, '--ks-pass', 'file:'+str(password),
     '--ks-key-alias', 'ouc-electricity', '--v1-signing-enabled', 'false', '--v2-signing-enabled', 'true',
-    '--v3-signing-enabled', 'true', '--v4-signing-enabled', 'false', '--out', DIST/'westcoast-electricity-v1.3.1.apk', BUILD/'aligned.apk')
-verification = run(JDK/'java.exe', '-jar', BT/'lib/apksigner.jar', 'verify', '--verbose', '--print-certs', DIST/'westcoast-electricity-v1.3.1.apk')
-alignment = run(BT/'zipalign.exe', '-c', '-v', '4', DIST/'westcoast-electricity-v1.3.1.apk')
-badging = run(BT/'aapt2.exe', 'dump', 'badging', DIST/'westcoast-electricity-v1.3.1.apk')
+    '--v3-signing-enabled', 'true', '--v4-signing-enabled', 'false', '--out', DIST/'westcoast-electricity-v1.3.2.apk', BUILD/'aligned.apk')
+verification = run(JDK/'java.exe', '-jar', BT/'lib/apksigner.jar', 'verify', '--verbose', '--print-certs', DIST/'westcoast-electricity-v1.3.2.apk')
+alignment = run(BT/'zipalign.exe', '-c', '-v', '4', DIST/'westcoast-electricity-v1.3.2.apk')
+badging = run(BT/'aapt2.exe', 'dump', 'badging', DIST/'westcoast-electricity-v1.3.2.apk')
 (DIST/'verification.txt').write_text(verification+'\n'+alignment+'\n'+badging, encoding='utf-8')
-apk = DIST/'westcoast-electricity-v1.3.1.apk'
+apk = DIST/'westcoast-electricity-v1.3.2.apk'
 assert "package: name='cn.local.ouc.electricity504'" in badging
 assert "uses-permission: name='android.permission.INTERNET'" in badging
 permissions=set(re.findall(r"uses-permission: name='([^']+)'",badging))
@@ -68,5 +68,5 @@ with zipfile.ZipFile(apk) as z:
 summary = {'file':apk.name,'bytes':apk.stat().st_size,'sha256':hashlib.sha256(apk.read_bytes()).hexdigest(),
            'minAndroid':'8.0','targetSdk':35,'physicalDeviceTested':False}
 (DIST/'build-info.json').write_text(json.dumps(summary,indent=2),encoding='utf-8')
-shutil.copyfile(apk, DIST/'西海岸电量查询-v1.3.1.apk')
+shutil.copyfile(apk, DIST/'西海岸宿舍电量查询-v1.3.2.apk')
 print(json.dumps(summary,indent=2))

@@ -165,7 +165,7 @@ namespace Haiyuan {
                 for(int i=0;i<2;i++)entries.Add(new {meter=Protocol.Names[i],fresh=fresh[i]!=null,
                     remaining=fresh[i]==null?(decimal?)null:fresh[i].Total,threshold=state.ThresholdFor(i),
                     lastPopupUtc=state.Meters[i].LastAlertUtc,decision=result.Status[i]});
-                string json=new JavaScriptSerializer().Serialize(new {version="1.1.1",dormitory=state.Dorm.Label,checkedUtc=now,windowHidden=hidden,
+                string json=new JavaScriptSerializer().Serialize(new {version="1.1.2",dormitory=state.Dorm.Label,checkedUtc=now,windowHidden=hidden,
                     repeatMinutes=state.RepeatReminderMinutes,popupDisplayed=result.Displayed,error=result.Error,meters=entries});
                 File.AppendAllText(log,json+Environment.NewLine,Encoding.UTF8);
             }catch { /* Diagnostic storage must never prevent an alert. */ }

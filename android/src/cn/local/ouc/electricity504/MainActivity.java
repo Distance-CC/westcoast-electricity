@@ -12,7 +12,8 @@ import android.os.Bundle;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
+import android.content.res.ColorStateList;
+import static cn.local.ouc.electricity504.DashboardStyle.*;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
@@ -36,8 +37,7 @@ public final class MainActivity extends Activity {
     private TextView dormLabel;
     private Button chooseDorm;
     private DormPicker dormPicker;
-    private static final int INK = Color.rgb(21, 47, 59), MUTED = Color.rgb(91, 112, 122);
-    private static final int GREEN = Color.rgb(6, 121, 107), AMBER = Color.rgb(155, 91, 16);
+    private ProgressBar queryProgress;
     private final CampusApi api=new CampusApi();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final TextView[] values = new TextView[2], details = new TextView[2], states = new TextView[2], times = new TextView[2];
@@ -70,7 +70,7 @@ public final class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.setId(R.id.main_scroll);
         scroll.setFillViewport(true);
-        scroll.setBackgroundColor(Color.rgb(243,246,248));
+        scroll.setBackgroundColor(BACKGROUND);
         scroll.setOnApplyWindowInsetsListener((v, insets) -> {
             if(Build.VERSION.SDK_INT>=30){
                 android.graphics.Insets safe=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
@@ -91,58 +91,77 @@ public final class MainActivity extends Activity {
         scroll.addView(content,new ScrollView.LayoutParams(-1,-2));
         LinearLayout body = new ResponsiveViews.BoundedColumn(this);
         int side=getResources().getConfiguration().screenWidthDp<360?16:24;
-        body.setPadding(dp(side),dp(28),dp(side),dp(24));
+        body.setPadding(dp(side),dp(16),dp(side),dp(24));
         content.addView(body,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
-        TextView eyebrow = text("OUC  /  西海岸校区", 12, GREEN, true);
-        eyebrow.setLetterSpacing(0.10f);
-        body.addView(eyebrow);
-        body.addView(text("西海岸电量查询", 32, INK, true), spaced(8));
-        dormLabel=text(DormSettings.load(this).label(),16,MUTED,false);body.addView(dormLabel,spaced(6));
-        chooseDorm=ResponsiveViews.button(this,"选择校区 / 宿舍楼 / 房间");chooseDorm.setOnClickListener(v->chooseDorm());body.addView(chooseDorm,spaced(10));
-        banner = text("连接校园网，即可查询宿舍电量", 13, GREEN, false);
-        banner.setPadding(dp(14),dp(12),dp(14),dp(12));
-        banner.setBackground(shape(Color.rgb(224,241,236),12));
-        body.addView(banner,spaced(22));
-        addMeter(body,0,"照明与插座","LIGHT & SOCKET");
-        addMeter(body,1,"空调","AIR CONDITIONER");
-        refresh = ResponsiveViews.button(this,"刷新电量");
-        refresh.setTextColor(Color.WHITE);
-        refresh.setAllCaps(false);
-        refresh.setBackground(shape(GREEN,16));
-        refresh.setOnClickListener(v -> fetch());
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1,-2);
-        bp.topMargin=dp(24); body.addView(refresh,bp);
-        body.addView(text("低电量通知",18,INK,true),spaced(24));
+        LinearLayout header=new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setBackground(DashboardStyle.hero(this));
+        header.setPadding(dp(18),dp(16),dp(18),dp(14));
+        body.addView(header,spaced(0));
+        header.addView(text("中国海洋大学  /  西海岸校区",12,HERO_TEXT,true));
+        header.addView(text("西海岸宿舍电量查询",25,Color.WHITE,true),spaced(6));
+        dormLabel=text(dormTitle(DormSettings.load(this)),14,HERO_TEXT,false);
+        header.addView(dormLabel,spaced(6));
+        chooseDorm=DashboardStyle.action(this,"选择校区 / 宿舍楼 / 房间",false);
+        chooseDorm.setOnClickListener(v->chooseDorm());header.addView(chooseDorm,spaced(12));
+
+        body.addView(text("剩余电量",19,INK,true),spaced(20));
+        // Keep the cards stacked on phones and when the user requests large text.
+        android.content.res.Configuration config=getResources().getConfiguration();
+        boolean metersAcross=config.screenWidthDp>=580&&config.fontScale<=1.3f;
+        LinearLayout meters=new LinearLayout(this);
+        meters.setOrientation(metersAcross?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
+        body.addView(meters,spaced(0));
+        addMeter(meters,0,"照明与插座",metersAcross);
+        addMeter(meters,1,"空调",metersAcross);
+        refresh=DashboardStyle.action(this,"刷新电量",true);
+        refresh.setOnClickListener(v->fetch());body.addView(refresh,spaced(12));
+        queryProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        queryProgress.setIndeterminate(true);
+        queryProgress.setIndeterminateTintList(ColorStateList.valueOf(ACCENT));
+        queryProgress.setVisibility(View.GONE);
+        body.addView(queryProgress,new LinearLayout.LayoutParams(-1,dp(4)));
+        banner=text("连接校园网，即可查询宿舍电量",13,MUTED,false);
+        banner.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        banner.setPadding(dp(12),dp(8),dp(12),dp(8));
+        body.addView(banner,spaced(6));
+
+        LinearLayout settings=new LinearLayout(this);
+        settings.setOrientation(LinearLayout.VERTICAL);
+        settings.setBackground(DashboardStyle.surface(this,Color.WHITE,19,true));
+        settings.setPadding(dp(16),dp(15),dp(16),dp(15));
+        body.addView(settings,spaced(16));
+        settings.addView(text("监测与提醒",19,INK,true));
         monitorStatus=text("尚未开启后台提醒",12,MUTED,false);
-        monitorStatus.setLineSpacing(dp(3),1);body.addView(monitorStatus,spaced(8));
-        intervalButton=ResponsiveViews.button(this,"");
-        intervalButton.setOnClickListener(v -> editInterval());body.addView(intervalButton,spaced(8));
+        monitorStatus.setLineSpacing(dp(3),1);settings.addView(monitorStatus,spaced(8));
+        intervalButton=DashboardStyle.action(this,"",false);
+        intervalButton.setOnClickListener(v -> editInterval());settings.addView(intervalButton,spaced(8));
         for(int i=0;i<2;i++){
-            final int index=i;thresholdButtons[i]=ResponsiveViews.button(this,"");
-            thresholdButtons[i].setOnClickListener(v -> editThreshold(index));body.addView(thresholdButtons[i],spaced(4));
+            final int index=i;thresholdButtons[i]=DashboardStyle.action(this,"",false);
+            thresholdButtons[i].setOnClickListener(v -> editThreshold(index));settings.addView(thresholdButtons[i],spaced(4));
         }
-        repeatButton=ResponsiveViews.button(this,"");
-        repeatButton.setOnClickListener(v -> editRepeatInterval());body.addView(repeatButton,spaced(4));
-        body.addView(text("手动设置15～10080分钟，保存后持续生效。Android后台检查可能受省电策略延迟。",12,MUTED,false),spaced(4));
-        monitorButton=ResponsiveViews.button(this,"");
+        repeatButton=DashboardStyle.action(this,"",false);
+        repeatButton.setOnClickListener(v -> editRepeatInterval());settings.addView(repeatButton,spaced(4));
+        settings.addView(text("手动设置15～10080分钟，保存后持续生效。Android后台检查可能受省电策略延迟。",12,MUTED,false),spaced(4));
+        monitorButton=DashboardStyle.action(this,"",true);
         monitorButton.setOnClickListener(v -> {
             if(Alerts.enabled(this)){Alerts.disable(this);updateMonitorStatus();}
             else requestNotificationAction(1);
-        });body.addView(monitorButton,spaced(8));
-        Button testNotice=ResponsiveViews.button(this,"发送测试通知");
-        testNotice.setOnClickListener(v -> requestNotificationAction(2));body.addView(testNotice,spaced(4));
-        Button notificationSettings=ResponsiveViews.button(this,"通知声音与横幅设置");
-        notificationSettings.setOnClickListener(v -> openNotificationSettings());body.addView(notificationSettings,spaced(4));
-        Button batterySettings=ResponsiveViews.button(this,"电池与后台运行设置");
+        });settings.addView(monitorButton,spaced(8));
+        Button testNotice=DashboardStyle.action(this,"发送测试通知",false);
+        testNotice.setOnClickListener(v -> requestNotificationAction(2));settings.addView(testNotice,spaced(4));
+        Button notificationSettings=DashboardStyle.action(this,"通知声音与横幅设置",false);
+        notificationSettings.setOnClickListener(v -> openNotificationSettings());settings.addView(notificationSettings,spaced(4));
+        Button batterySettings=DashboardStyle.action(this,"电池与后台运行设置",false);
         batterySettings.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("允许后台检查")
             .setMessage("进入应用设置后，在电池或耗电管理中允许后台运行；如有自启动开关，也请允许。不同手机菜单名称可能不同。\n\n系统按你保存的间隔安排检查（至少15分钟），省电模式可能延迟。强行停止应用后，需要重新打开应用才能恢复。")
-            .setPositiveButton("打开应用设置",(dialog,which) -> openAppSettings()).setNegativeButton("取消",null).show());body.addView(batterySettings,spaced(4));
+            .setPositiveButton("打开应用设置",(dialog,which) -> openAppSettings()).setNegativeButton("取消",null).show());settings.addView(batterySettings,spaced(4));
         TextView note = text("仅连接可访问学校内网的网络时可查询。\n电量单位为度（kWh），照明和空调分别选择、计量。",12,MUTED,false);
         note.setGravity(Gravity.CENTER); note.setLineSpacing(dp(3),1);
         body.addView(note,spaced(16));
-        TextView about = text("使用说明与隐私",13,GREEN,false);
+        TextView about = text("使用说明与隐私",13,ACCENT,false);
         about.setGravity(Gravity.CENTER); about.setMinHeight(dp(48));
-        about.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("西海岸电量查询 1.3.1")
+        about.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("西海岸宿舍电量查询 1.3.2")
             .setMessage("个人查询工具，非学校官方应用。\n\n可选择西海岸校区的宿舍楼、房间及电表。首次打开请先选择宿舍。保存新宿舍后查询与提醒跟随新宿舍，阈值及时间间隔保持不变。需连接可访问学校内网的校园网络，无需账号密码。\n\n开启后台提醒并允许通知后，系统按你保存的间隔检查（至少15分钟）；照明插座和空调分别按各自设置的阈值判断低电量通知。持续低电量按保存的重复提醒间隔再次提醒，恢复至阈值以上后重新准备下一次提醒。断网和旧数据不会触发低电量通知。\n\n应用退出界面后仍可由系统安排检查，重启后保留任务。省电模式、厂商后台限制或强行停止可能延迟或阻止检查；强行停止后请重新打开应用。\n\n查询记录和提醒时间仅保存在本机。无广告、统计、充值或电表控制功能。")
             .setPositiveButton("知道了",null).show());
         body.addView(about,spaced(8));
@@ -157,39 +176,58 @@ public final class MainActivity extends Activity {
         if(dormPicker!=null)dormPicker.close();
         dormPicker=new DormPicker(this,DormSettings.load(this),next->{
             if(next.same(DormSettings.load(this)))return;
-            Alerts.changeDorm(this,next);lastAttempt=0;dormLabel.setText(DormSettings.load(this).label());
+            Alerts.changeDorm(this,next);lastAttempt=0;dormLabel.setText(dormTitle(next));
             for(int i=0;i<2;i++)loadCached(i);updateMonitorStatus();fetch();
         });dormPicker.show();
     }
-    private void addMeter(LinearLayout parent,int i,String title,String english) {
-        LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
-        int inset=getResources().getConfiguration().screenWidthDp<360?16:20;
-        card.setPadding(dp(inset),dp(18),dp(inset),dp(18)); card.setBackground(shape(Color.WHITE,20));
-        parent.addView(card,spaced(16));
-        card.addView(text(english,10,MUTED,true));
-        card.addView(text(title,18,INK,true),spaced(5));
-        values[i]=text("—",44,INK,true); values[i].setFontFeatureSettings("tnum");
+    private String dormTitle(Dormitory dorm) {
+        return dorm.configured()?dorm.building+" · "+dorm.room:"尚未选择宿舍";
+    }
+
+    private void addMeter(LinearLayout parent,int i,String title,boolean across) {
+        LinearLayout card=new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(16),dp(12),dp(16),dp(12));
+        card.setBackground(DashboardStyle.surface(this,Color.WHITE,17,true));
+        LinearLayout.LayoutParams cardSize=across?new LinearLayout.LayoutParams(0,-1,1):spaced(9);
+        if(across){
+            cardSize.topMargin=dp(9);
+            cardSize.setMarginStart(i==0?0:dp(5));
+            cardSize.setMarginEnd(i==0?dp(5):0);
+        }
+        parent.addView(card,cardSize);
+        card.addView(text(title,16,INK,true));
+        values[i]=text("—",37,ACCENT,true);
+        values[i].setFontFeatureSettings("tnum");
         TextView unit=text("度",14,MUTED,false);
         LinearLayout row=new ResponsiveViews.MeterValueRow(this,values[i],unit);
-        card.addView(row,spaced(8));
+        card.addView(row,spaced(0));
         details[i]=text("等待查询剩余电量",12,MUTED,false); card.addView(details[i],spaced(3));
-        states[i]=text("尚未查询",13,MUTED,false); card.addView(states[i],spaced(12));
-        times[i]=text("暂无查询记录",11,MUTED,false); card.addView(times[i],spaced(6));
+        states[i]=text("尚未查询",13,MUTED,false);
+        states[i].setPadding(dp(9),dp(3),dp(9),dp(3));
+        LinearLayout.LayoutParams stateSize=new LinearLayout.LayoutParams(-2,-2);
+        stateSize.topMargin=dp(5);card.addView(states[i],stateSize);
+        styleMeterState(i,MUTED,BACKGROUND);
+        times[i]=text("暂无查询记录",11,MUTED,false); card.addView(times[i],spaced(3));
     }
     private void loadCached(int i) {
         Dormitory dorm=DormSettings.load(this);
         String raw=DormSettings.cached(this,dorm,i);
-        if(raw==null){values[i].setText("—");details[i].setText(dorm.has(i)?"等待查询剩余电量":"未选择此电表");states[i].setText("尚未查询");times[i].setText("暂无查询记录");return;}
+        if(raw==null){values[i].setText("—");values[i].setTextColor(MUTED);styleMeterState(i,MUTED,BACKGROUND);details[i].setText(dorm.has(i)?"等待查询剩余电量":"未选择此电表");states[i].setText("尚未查询");times[i].setText("暂无查询记录");return;}
         if(raw!=null) try { render(i,MeterReading.parse(raw),saved.getLong("time"+i,0),true); } catch(Exception ignored) { }
     }
     private void render(int i,MeterReading reading,long stamp,boolean old) {
         values[i].setText(MeterReading.display(reading.total));
-        values[i].setTextColor(old?MUTED:INK);
-        details[i].setText("购电 "+MeterReading.display(reading.bought)+" 度  ·  赠电 "+MeterReading.display(reading.gifted)+" 度");
         boolean low=AlertPolicy.low(reading.total,Alerts.threshold(this,i));
+        values[i].setTextColor(old?MUTED:(low?AMBER:ACCENT));
+        details[i].setText("购电 "+MeterReading.display(reading.bought)+" 度  ·  赠电 "+MeterReading.display(reading.gifted)+" 度");
         states[i].setText(old ? "上次读数 · 等待刷新" : reading.state+(low?" · 余量不高于"+Alerts.thresholdText(this,i)+"度":""));
-        states[i].setTextColor(old?MUTED:(low?AMBER:GREEN));
+        styleMeterState(i,old?MUTED:(low?AMBER:ACCENT),old?BACKGROUND:(low?AMBER_TINT:TINT));
         times[i].setText((old?"上次成功：":"查询时间：")+time(stamp)+"（北京时间）");
+    }
+    private void styleMeterState(int index,int foreground,int background){
+        states[index].setTextColor(foreground);
+        states[index].setBackground(DashboardStyle.surface(this,background,8,false));
     }
     private void fetch() {
         if(busy||closed) return;
@@ -197,7 +235,9 @@ public final class MainActivity extends Activity {
         if(lastAttempt!=0 && now-lastAttempt<10000){Toast.makeText(this,"请稍等几秒再刷新",Toast.LENGTH_SHORT).show();return;}
         final Dormitory dorm=DormSettings.load(this);
         if(!dorm.configured()){banner.setText("请先选择宿舍，再查询电量。");return;}
-        lastAttempt=now; busy=true;chooseDorm.setEnabled(false); refresh.setEnabled(false); refresh.setAlpha(.6f); refresh.setText("正在查询…");
+        lastAttempt=now; busy=true;chooseDorm.setEnabled(false); refresh.setEnabled(false); refresh.setText("正在查询…");
+        queryProgress.setVisibility(android.animation.ValueAnimator.areAnimatorsEnabled()?View.VISIBLE:View.GONE);
+        banner.setTextColor(ACCENT);
         banner.setText("正在读取所选宿舍，请稍候…");
         for(int i=0;i<2;i++) { loadCached(i); if(dorm.has(i))states[i].setText(DormSettings.cached(this,dorm,i)!=null?"正在查询 · 显示值为上次读数":"正在查询…"); }
         executor.execute(() -> {
@@ -214,15 +254,17 @@ public final class MainActivity extends Activity {
                     synchronized(Alerts.class){if(!closed&&DormSettings.current(this,dorm))Alerts.queryFailed(this,i);}
                     runOnUiThread(() -> {if(!closed&&DormSettings.current(this,dorm)){
                         boolean cached=DormSettings.cached(this,dorm,i)!=null; values[i].setTextColor(MUTED);
-                        states[i].setText(cached?"本次查询失败 · 保留上次读数":"暂时无法查询"); states[i].setTextColor(AMBER);
+                        states[i].setText(cached?"本次查询失败 · 保留上次读数":"暂时无法查询");
+                        styleMeterState(i,AMBER,AMBER_TINT);
                         if(!cached) details[i].setText("请检查校园网连接后重试");
                     }});
                 }
             }
             final int count=successes;
             runOnUiThread(() -> {if(!closed){
-                busy=false;chooseDorm.setEnabled(true);refresh.setEnabled(true);refresh.setAlpha(1);refresh.setText("刷新电量");
+                busy=false;chooseDorm.setEnabled(true);refresh.setEnabled(true);refresh.setText("刷新电量");queryProgress.setVisibility(View.GONE);
                 int expected=(dorm.has(0)?1:0)+(dorm.has(1)?1:0);
+                banner.setTextColor(count==expected?MUTED:AMBER);
                 banner.setText(count==expected?"已更新 · 所选电表查询成功":count==1?"部分更新 · 一块电表暂未返回，请稍后重试":"连接失败 · 请检查校园网认证、代理或 VPN");
                 updateMonitorStatus();
             }});
@@ -350,7 +392,7 @@ public final class MainActivity extends Activity {
     }
     private void openAppSettings(){
         try{startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName())));}
-        catch(RuntimeException e){Toast.makeText(this,"请手动进入系统设置 → 应用 → 西海岸电量查询",Toast.LENGTH_LONG).show();}
+        catch(RuntimeException e){Toast.makeText(this,"请手动进入系统设置 → 应用 → 西海岸宿舍电量查询",Toast.LENGTH_LONG).show();}
     }
     @Override protected void onResume(){
         super.onResume();if(monitorButton==null)return;
@@ -363,6 +405,5 @@ public final class MainActivity extends Activity {
     private String time(long stamp){SimpleDateFormat f=new SimpleDateFormat("MM-dd HH:mm:ss",Locale.CHINA);f.setTimeZone(TimeZone.getTimeZone("Asia/Shanghai"));return f.format(new Date(stamp));}
     private int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private TextView text(String value,int size,int color,boolean bold){TextView t=new TextView(this);ResponsiveViews.wrap(t);t.setText(value);t.setTextSize(TypedValue.COMPLEX_UNIT_SP,size);t.setTextColor(color);t.setFontFeatureSettings("kern");if(bold)t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));return t;}
-    private GradientDrawable shape(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     private LinearLayout.LayoutParams spaced(int top){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(top);return p;}
 }

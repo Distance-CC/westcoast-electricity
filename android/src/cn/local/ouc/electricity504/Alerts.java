@@ -129,7 +129,7 @@ public final class Alerts {
         return new Notification.Builder(c,CHANNEL).setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title).setContentText(content).setStyle(new Notification.BigTextStyle().bigText(content))
             .setContentIntent(pending).setAutoCancel(true).setCategory(Notification.CATEGORY_REMINDER)
-            .setVisibility(Notification.VISIBILITY_PRIVATE).setColor(0xff06796b);
+            .setVisibility(Notification.VISIBILITY_PRIVATE).setColor(0xff4e39b9);
     }
     private static boolean active(Context c,int id,String attempt){
         for(StatusBarNotification item:manager(c).getActiveNotifications())
@@ -149,7 +149,7 @@ public final class Alerts {
     }
     /** Worker-thread only: confirmation may take up to one second. */
     public static NotificationReceipt.Result test(Context c){
-        return send(c,-1,TEST,UUID.randomUUID().toString(),"西海岸电量查询 · 测试通知",
+        return send(c,-1,TEST,UUID.randomUUID().toString(),"西海岸宿舍电量查询 · 测试通知",
             "这是测试通知，不代表实际电量。提醒阈值：照明与插座 ≤"+thresholdText(c,0)+"度，空调 ≤"+thresholdText(c,1)+"度。",()->!Thread.currentThread().isInterrupted());
     }
     private static void status(Context c,int index,String text,long now){prefs(c).edit().putString("noticeStatus"+index,text).putLong("noticeTime"+index,now).apply();}

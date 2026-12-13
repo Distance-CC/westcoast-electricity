@@ -1,24 +1,38 @@
 ﻿using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Windows.Forms;
 
 namespace Haiyuan {
     public static class Style {
-        public static readonly Color Ink=Color.FromArgb(21,47,59), Muted=Color.FromArgb(91,112,122), Green=Color.FromArgb(6,121,107), Amber=Color.FromArgb(155,91,16), Background=Color.FromArgb(243,246,248);
+        public static readonly Color Ink=Color.FromArgb(29,29,48), Muted=Color.FromArgb(86,85,112),
+            Accent=Color.FromArgb(78,57,185), Amber=Color.FromArgb(137,73,16),
+            Background=Color.FromArgb(245,244,251), Line=Color.FromArgb(224,220,239),
+            Tint=Color.FromArgb(238,233,255), HeroText=Color.FromArgb(232,224,255);
         public static Label Text(string text,float size,Color color,bool bold) {
             return new Label { Text=text,AutoSize=true,Dock=DockStyle.Fill,Margin=Padding.Empty,
                 Font=new Font("Microsoft YaHei UI",size,bold?FontStyle.Bold:FontStyle.Regular),
                 ForeColor=color,BackColor=Color.Transparent,UseMnemonic=false };
         }
         public static Button Button(string text,EventHandler click,bool primary) {
-            var b=new Button { Text=text,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,
-                MinimumSize=new Size(124,42),Padding=new Padding(16,8,16,8),Margin=new Padding(0,0,14,8),
-                FlatStyle=FlatStyle.Flat,BackColor=primary?Green:Color.White,ForeColor=primary?Color.White:Green,
-                Font=new Font("Microsoft YaHei UI",10.5f),Cursor=Cursors.Hand,UseVisualStyleBackColor=false };
-            b.FlatAppearance.BorderSize=0;b.Click+=click;
-            b.EnabledChanged+=delegate {b.BackColor=b.Enabled?(primary?Green:Color.White):Color.FromArgb(224,230,233);};
+            var b=new SurfaceButton(primary) { Text=text,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,
+                MinimumSize=new Size(100,40),Padding=new Padding(13,6,13,6),Margin=new Padding(0,0,10,5),
+                FlatStyle=FlatStyle.Flat,Font=new Font("Microsoft YaHei UI",10.5f),
+                Cursor=Cursors.Hand,UseVisualStyleBackColor=false,UseMnemonic=false };
+            b.Click+=click;
             return b;
+        }
+        internal static GraphicsPath Round(RectangleF area,int radius) {
+            float d=Math.Min(radius*2,Math.Min(area.Width,area.Height));
+            var path=new GraphicsPath();
+            if(d<=0)return path;
+            path.AddArc(area.Left,area.Top,d,d,180,90);
+            path.AddArc(area.Right-d,area.Top,d,d,270,90);
+            path.AddArc(area.Right-d,area.Bottom-d,d,d,0,90);
+            path.AddArc(area.Left,area.Bottom-d,d,d,90,90);
+            path.CloseFigure();
+            return path;
         }
         public static TableLayoutPanel Column() {
             var panel=new TableLayoutPanel { ColumnCount=1,RowCount=0,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,
@@ -31,45 +45,123 @@ namespace Haiyuan {
         }
         public static FlowLayoutPanel Flow() {
             return new FlowLayoutPanel { AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Dock=DockStyle.Fill,
-                WrapContents=true,FlowDirection=FlowDirection.LeftToRight,Margin=Padding.Empty,Padding=Padding.Empty };
+                WrapContents=true,FlowDirection=FlowDirection.LeftToRight,Margin=Padding.Empty,
+                Padding=Padding.Empty,BackColor=Color.Transparent };
         }
         public static int Pixels(Control control,int logical){return (int)Math.Round(logical*control.DeviceDpi/96.0);}
     }
 
-    // A pair of columns when there is room; stack automatically for narrow windows or large text.
-    public sealed class MeterCard : TableLayoutPanel {
-        public readonly Label Heading,Value,Description,Stamp;
-        bool stacked,arranging;
-        public MeterCard(string name) {
-            SuspendLayout();AutoSize=true;AutoSizeMode=AutoSizeMode.GrowAndShrink;Dock=DockStyle.Fill;
-            BackColor=Color.White;Padding=new Padding(18);Margin=Padding.Empty;
-            ColumnCount=2;RowCount=3;
-            ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));
-            for(int i=0;i<4;i++)RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            Heading=Style.Text(name,13,Style.Ink,true);Heading.TextAlign=ContentAlignment.MiddleLeft;
-            Value=Style.Text("— 度",27,Style.Ink,true);Value.TextAlign=ContentAlignment.MiddleRight;
-            Description=Style.Text("等待查询",10,Style.Muted,false);Description.Margin=new Padding(0,8,0,0);
-            Stamp=Style.Text("暂无成功查询记录",9,Style.Muted,false);Stamp.Margin=new Padding(0,8,0,0);
-            Controls.Add(Heading,0,0);Controls.Add(Value,1,0);Controls.Add(Description,0,1);Controls.Add(Stamp,0,2);
-            SetColumnSpan(Description,2);SetColumnSpan(Stamp,2);
-            Value.TextChanged+=delegate {Reflow();};ResumeLayout(true);
+    internal sealed class SurfaceButton : Button {
+        readonly bool primary;
+        bool hovering,pressed;
+        public SurfaceButton(bool primary) {
+            this.primary=primary;
+            SetStyle(ControlStyles.SupportsTransparentBackColor|ControlStyles.AllPaintingInWmPaint|
+                ControlStyles.OptimizedDoubleBuffer,true);
+            BackColor=SystemInformation.HighContrast?SystemColors.ButtonFace:Color.Transparent;
+            ForeColor=SystemInformation.HighContrast?SystemColors.ControlText:primary?Color.White:Style.Accent;
+        }
+        protected override void OnMouseEnter(EventArgs e){base.OnMouseEnter(e);hovering=true;Invalidate();}
+        protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);hovering=false;Invalidate();}
+        protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);if(e.Button==MouseButtons.Left){pressed=true;Invalidate();}}
+        protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);pressed=false;Invalidate();}
+        protected override void OnMouseCaptureChanged(EventArgs e){base.OnMouseCaptureChanged(e);pressed=false;Invalidate();}
+        protected override void OnPaint(PaintEventArgs e) {
+            if(SystemInformation.HighContrast){base.OnPaint(e);return;}
+            base.OnPaintBackground(e);
+            e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
+            Color fill=primary?Style.Accent:Color.White;
+            if(Enabled&&hovering)fill=primary?Color.FromArgb(90,68,202):Style.Tint;
+            if(Enabled&&pressed&&hovering)fill=primary?Color.FromArgb(60,42,153):Color.FromArgb(225,215,252);
+            if(!Enabled)fill=Color.FromArgb(234,230,244);
+            var rect=new RectangleF(0.5f,0.5f,Width-1,Height-1);
+            using(var path=Style.Round(rect,Style.Pixels(this,10)))
+            using(var brush=new SolidBrush(fill))
+            using(var pen=new Pen(Focused&&ShowFocusCues?Style.Accent:Style.Line)) {
+                e.Graphics.FillPath(brush,path);
+                if(!primary||!Enabled||Focused&&ShowFocusCues)e.Graphics.DrawPath(pen,path);
+            }
+            Rectangle textArea=Rectangle.Inflate(ClientRectangle,-Style.Pixels(this,5),0);
+            TextRenderer.DrawText(e.Graphics,Text,Font,textArea,Enabled?ForeColor:Style.Muted,
+                TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.WordBreak|TextFormatFlags.NoPrefix);
+            if(Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(e.Graphics,Rectangle.Inflate(ClientRectangle,-4,-4),
+                primary?Color.White:Style.Accent,fill);
+        }
+    }
+
+    public class Surface : TableLayoutPanel {
+        readonly Color fill,border;
+        readonly bool hero;
+        internal Surface(bool hero=false) {
+            this.hero=hero;
+            fill=hero?Color.FromArgb(42,30,91):Color.White;
+            border=hero?Color.FromArgb(71,47,155):Style.Line;
+            SetStyle(ControlStyles.OptimizedDoubleBuffer|ControlStyles.AllPaintingInWmPaint,true);
+            BackColor=Style.Background;
+            AutoSize=true;AutoSizeMode=AutoSizeMode.GrowAndShrink;Dock=DockStyle.Fill;
+            Padding=new Padding(20,16,20,16);
+        }
+        protected override void OnPaintBackground(PaintEventArgs e) {
+            base.OnPaintBackground(e);
+            if(Width<=1||Height<=1)return;
+            e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
+            using(var path=Style.Round(new RectangleF(0.5f,0.5f,Width-1,Height-1),Style.Pixels(this,16)))
+            using(Brush brush=hero?(Brush)new LinearGradientBrush(ClientRectangle,fill,
+                Color.FromArgb(73,51,151),LinearGradientMode.ForwardDiagonal):new SolidBrush(fill))
+            using(var pen=new Pen(border)) {
+                e.Graphics.FillPath(brush,path);
+                e.Graphics.DrawPath(pen,path);
+            }
+        }
+    }
+
+    internal sealed class MeterGrid : TableLayoutPanel {
+        readonly MeterCard first,second;
+        bool stacked,layingOut;
+        public MeterGrid(MeterCard first,MeterCard second) {
+            this.first=first;this.second=second;
+            ColumnCount=2;RowCount=1;AutoSize=true;AutoSizeMode=AutoSizeMode.GrowAndShrink;Dock=DockStyle.Fill;
+            ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));
+            ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));
+            RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            first.Margin=new Padding(0,0,5,0);second.Margin=new Padding(5,0,0,0);
+            Controls.Add(first,0,0);Controls.Add(second,1,0);
         }
         protected override void OnSizeChanged(EventArgs e){base.OnSizeChanged(e);Reflow();}
         public void Reflow() {
-            if(arranging||Heading==null||Value==null||ClientSize.Width<1)return;
-            int usable=ClientSize.Width-Padding.Horizontal;
-            int widest=Math.Max(Heading.GetPreferredSize(Size.Empty).Width,Value.GetPreferredSize(Size.Empty).Width);
-            bool stack=usable/2 < widest+8;
-            if(stacked==stack)return;
-            arranging=true;SuspendLayout();stacked=stack;
-            SetColumnSpan(Heading,stack?2:1);SetColumnSpan(Value,stack?2:1);
-            SetCellPosition(Value,new TableLayoutPanelCellPosition(stack?0:1,stack?1:0));
-            SetCellPosition(Description,new TableLayoutPanelCellPosition(0,stack?2:1));
-            SetCellPosition(Stamp,new TableLayoutPanelCellPosition(0,stack?3:2));
-            Value.TextAlign=stack?ContentAlignment.MiddleLeft:ContentAlignment.MiddleRight;
-            RowCount=stack?4:3;RowStyles.Clear();
-            for(int i=0;i<RowCount;i++)RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            ResumeLayout(true);arranging=false;
+            if(layingOut||first==null||second==null||Width<2)return;
+            int minimum=Math.Max(Style.Pixels(this,220),TextRenderer.MeasureText("00000.000 度",first.Value.Font).Width+first.Padding.Horizontal);
+            bool stack=Width/2<minimum;
+            if(stack==stacked)return;
+            layingOut=true;SuspendLayout();stacked=stack;
+            if(stack) {
+                RowCount=2;
+                SetColumnSpan(first,2);
+                SetCellPosition(second,new TableLayoutPanelCellPosition(0,1));
+                SetColumnSpan(second,2);
+            } else {
+                SetColumnSpan(first,1);SetColumnSpan(second,1);
+                SetCellPosition(second,new TableLayoutPanelCellPosition(1,0));RowCount=1;
+            }
+            first.Margin=stack?Padding.Empty:new Padding(0,0,Style.Pixels(this,6),0);
+            second.Margin=stack?new Padding(0,Style.Pixels(this,10),0,0):new Padding(Style.Pixels(this,6),0,0,0);
+            ResumeLayout(true);layingOut=false;
+        }
+    }
+
+    public sealed class MeterCard : Surface {
+        public readonly Label Heading,Value,Description,Stamp;
+        public MeterCard(string name) {
+            SuspendLayout();AutoSize=true;AutoSizeMode=AutoSizeMode.GrowAndShrink;Dock=DockStyle.Fill;
+            Padding=new Padding(18,15,18,15);Margin=Padding.Empty;
+            ColumnCount=1;ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+            Heading=Style.Text(name,13,Style.Ink,true);Heading.TextAlign=ContentAlignment.MiddleLeft;
+            Value=Style.Text("— 度",28,Style.Accent,true);
+            Description=Style.Text("等待查询",10,Style.Muted,false);
+            Stamp=Style.Text("暂无成功查询记录",9,Style.Muted,false);
+            Style.Add(this,Heading,0);Style.Add(this,Value,4);
+            Style.Add(this,Description,5);Style.Add(this,Stamp,5);
+            ResumeLayout(true);
         }
     }
 
@@ -86,8 +178,9 @@ namespace Haiyuan {
             ShowInTaskbar=false;TopMost=true;BackColor=Color.White;StartPosition=FormStartPosition.Manual;
             targetScreen=(screen??Screen.PrimaryScreen).DeviceName;
             var initial=TargetArea();Location=new Point(initial.Right-Width-18,initial.Bottom-Height-18);
-            body=Style.Column();body.Padding=new Padding(22,18,22,18);Controls.Add(body);
-            Style.Add(body,Style.Text(test?"西海岸电量查询 · 测试":"西海岸电量查询",14,Style.Ink,true),0);
+            body=new Surface {Dock=DockStyle.Top,ColumnCount=1,Padding=new Padding(22,18,22,18)};
+            body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));Controls.Add(body);
+            Style.Add(body,Style.Text(test?"测试提醒":"宿舍电量不足",14,Style.Ink,true),0);
             Style.Add(body,Style.Text("照明与插座 ≤ "+Protocol.Format(threshold)+" 度 · 空调 ≤ "+Protocol.Format(airThreshold??threshold)+" 度",10,Style.Muted,false),8);
             Style.Add(body,Style.Text(message,12,Style.Amber,true),12);
             var actions=Style.Flow();
